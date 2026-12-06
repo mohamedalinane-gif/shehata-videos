@@ -14,8 +14,15 @@ def dur(p):
         "-of","csv=p=0",str(p)],capture_output=True,text=True,check=True)
     return float(r.stdout.strip())
 
-async def tts(text, voice, path):
-    await edge_tts.Communicate(text, VOICES.get(voice, voice)).save(str(path))
+async def tts(text, voice, path, rate="+0%", pitch="+0Hz"):
+    for attempt in range(4):
+        try:
+            await edge_tts.Communicate(text, VOICES.get(voice, voice), rate=rate, pitch=pitch).save(str(path))
+            return
+        except Exception as e:
+            print("tts retry", attempt, type(e).__name__)
+            await asyncio.sleep(2)
+    raise RuntimeError("tts failed")
 
 def wrap(t, n=22):
     words, lines, cur = t.split(), [], ""
@@ -30,7 +37,7 @@ def main(cfg_path):
     for i, s in enumerate(cfg["scenes"]):
         clip = pathlib.Path("clips")/s["clip"]
         mp3 = OUT/f"s{i}.mp3"; txt = OUT/f"s{i}.txt"; seg = OUT/f"s{i}.mp4"
-        asyncio.run(tts(s["text"], s.get("voice","shakir"), mp3))
+        asyncio.run(tts(s.get("speak", s["text"]), s.get("voice","shakir"), mp3, s.get("rate","+0%"), s.get("pitch","+0Hz")))
         lines = wrap(s["text"]).split("\n")
         d = max(dur(mp3), 1.0) + 0.3
         vf = "scale=720:1280:force_original_aspect_ratio=increase,crop=720:1280"
