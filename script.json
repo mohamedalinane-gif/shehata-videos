@@ -1,0 +1,6 @@
+{
+  "scenes": [
+    {"clip": "scene1.mp4", "voice": "shakir", "text": "عم شحاتة، دي ساعة ذكية بتعد خطواتك."},
+    {"clip": "scene2.mp4", "voice": "salma", "text": "دي ساعة ولا لعبة عيال؟"}
+  ]
+}
