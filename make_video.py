@@ -31,12 +31,14 @@ def main(cfg_path):
         clip = pathlib.Path("clips")/s["clip"]
         mp3 = OUT/f"s{i}.mp3"; txt = OUT/f"s{i}.txt"; seg = OUT/f"s{i}.mp4"
         asyncio.run(tts(s["text"], s.get("voice","shakir"), mp3))
-        txt.write_text(wrap(s["text"]), encoding="utf-8")
+        lines = wrap(s["text"]).split("\n")
         d = max(dur(mp3), 1.0) + 0.3
-        vf = ("scale=720:1280:force_original_aspect_ratio=increase,crop=720:1280,"
-              f"drawtext=textfile={txt}:fontfile=/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf:"
-              "fontcolor=white:fontsize=44:borderw=4:bordercolor=black:"
-              "x=(w-text_w)/2:y=h-text_h-180:line_spacing=10:text_shaping=1")
+        vf = "scale=720:1280:force_original_aspect_ratio=increase,crop=720:1280"
+        for j, ln in enumerate(lines):
+            lf = OUT/f"s{i}_{j}.txt"; lf.write_text(ln, encoding="utf-8")
+            y = 1280 - 180 - (len(lines)-j)*64
+            vf += (f",drawtext=textfile={lf}:fontfile=/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf:"
+                   f"fontcolor=white:fontsize=44:borderw=4:bordercolor=black:x=(w-text_w)/2:y={y}:text_shaping=1")
         run("ffmpeg","-y","-stream_loop","-1","-i",str(clip),"-i",str(mp3),
             "-t",f"{d:.2f}","-vf",vf,"-map","0:v","-map","1:a",
             "-c:v","libx264","-pix_fmt","yuv420p","-r","30","-c:a","aac","-ar","44100","-ac","2",str(seg))
